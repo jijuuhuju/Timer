@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>タイマーテスト</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding-top: 50px; background: #f0f0f0; user-select: none; }
+        .app-box { background: white; padding: 30px; display: inline-block; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); min-width: 300px; }
+        button { font-size: 18px; padding: 10px 20px; cursor: pointer; background: #4CAF50; color: white; border: none; border-radius: 5px; margin-top: 10px; }
+        button:hover { background: #45a049; }
+        select { font-size: 18px; padding: 5px 10px; border-radius: 5px; }
+
+        /* 1. 最初に出す時間設定画面 */
+        #setup-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .setup-content { background: white; padding: 40px; border-radius: 15px; text-align: center; }
+
+        /* 2. 時間切れのロック画面 */
+        #lock-screen {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.95); color: white;
+            z-index: 9999; flex-direction: column; justify-content: center; align-items: center;
+        }
+        #lock-screen h1 { font-size: 40px; margin-bottom: 10px; }
+        #lock-screen p { font-size: 20px; margin: 5px 0; }
+
+        /* 🐱 CSSだけで描いたScratch風のネコ（居眠りアニメーション） */
+        .cat-container { position: relative; width: 150px; height: 150px; margin: 30px auto; }
+        
+        .cat-head {
+            position: absolute; top: 35px; left: 15px;
+            width: 120px; height: 95px; background: #FF9A00; /* Scratchオレンジ */
+            border-radius: 50% 50% 45% 45%;
+            animation: breathe 3s ease-in-out infinite; /* スースー息をする動き */
+        }
+        /* 耳 */
+        .cat-ear-l, .cat-ear-r {
+            position: absolute; top: -15px; width: 0; height: 0;
+            border-left: 20px solid transparent; border-right: 20px solid transparent;
+            border-bottom: 40px solid #FF9A00;
+        }
+        .cat-ear-l { left: 10px; transform: rotate(-20px); }
+        .cat-ear-r { right: 10px; transform: rotate(20px); }
+        /* 目（閉じて眠っている線） */
+        .cat-eye-l, .cat-eye-r {
+            position: absolute; top: 45px; width: 20px; height: 8px;
+            border: 4px solid #333; border-top: none; border-radius: 0 0 10px 10px;
+        }
+        .cat-eye-l { left: 25px; }
+        .cat-eye-r { right: 25px; }
+        /* 白いヒゲ袋と鼻 */
+        .cat-muzzle {
+            position: absolute; top: 52px; left: 40px; width: 40px; height: 25px;
+            background: white; border-radius: 50%;
+        }
+        .cat-nose {
+            position: absolute; top: 53px; left: 56px; width: 8px; height: 6px;
+            background: #FF6600; border-radius: 50%;
+        }
+
+        /* 💤 眠る「Zzz」の文字アニメーション */
+        .zzz {
+            position: absolute; top: -10px; right: -10px; font-size: 28px; font-weight: bold; color: #5DADE2;
+            animation: sleepZ 3s linear infinite; opacity: 0;
+        }
+
+        /* 🎬 アニメーションの設定 */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); } /* 息を吸うと少し膨らむ */
+        }
+        @keyframes sleepZ {
+            0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+            30% { opacity: 1; }
+            100% { opacity: 0; transform: translate(30px, -40px) scale(1.2); }
+        }
+
+        /* 右下の保護者用ボタン */
+        .parent-button {
+            position: absolute; bottom: 20px; right: 20px;
+            background: rgba(255,255,255,0.2); color: #ddd; font-size: 14px; padding: 8px 15px; border-radius: 5px; cursor: pointer;
+        }
+        .parent-button:hover { background: rgba(255,255,255,0.4); color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 時間設定画面 -->
+    <div id="setup-screen">
+        <div class="setup-content">
+            <h2>⏰ あそぶ時間をきめてね（おうちのひと用）</h2>
+            <p>
+                <select id="time-input">
+                    <option value="5" selected>5秒 (テスト用)</option>
+                    <option value="10">10秒 (テスト用)</option>
+                    <option value="900">15分</option>
+                    <option value="1800">30分</option>
+                </select>
+            </p>
+            <button onclick="startApp()">アプリをはじめる</button>
+        </div>
+    </div>
+
+    <!-- 2. 本番のアプリ画面 -->
+    <div class="app-box">
+        <h1>ScratchJr Plus (開発中)</h1>
+        <p style="font-size: 20px;">のこり時間: <span id="timer-display" style="font-weight: bold; color: red;">--</span></p>
+        <button onclick="alert('ブロックをうごかしたよ！')" style="background: #2196F3;">テストボタン</button>
+    </div>
+
+    <!-- 3. 時間切れのロック画面 -->
+    <div id="lock-screen">
+        <h1>⏰ おしまい の じかん ⏰</h1>
+        <p>じどうで ほぞん しました！</p>
+        <p>また あした あそぼうね！</p>
+
+        <!-- 🐱 ここにCSSのネコが出現！ -->
+        <div class="cat-container">
+            <div class="cat-ear-l"></div>
+            <div class="cat-ear-r"></div>
+            <div class="cat-head">
+                <div class="cat-eye-l"></div>
+                <div class="cat-eye-r"></div>
+                <div class="cat-muzzle"></div>
+                <div class="cat-nose"></div>
+            </div>
+            <div class="zzz">Zzz...</div>
+        </div>
+        
+        <div class="parent-button" onclick="askParentQuiz()">おうちのひと ですか？</div>
+    </div>
+
+    <script>
+        let timeLeft = 0; 
+        let countdown;
+        const timerDisplay = document.getElementById('timer-display');
+        const setupScreen = document.getElementById('setup-screen');
+        const lockScreen = document.getElementById('lock-screen');
+
+        window.onload = function() {
+            if (localStorage.getItem('scratch_jr_plus_locked') === 'true') {
+                setupScreen.style.display = 'none';
+                lockScreen.style.display = 'flex';
+            }
+        }
+
+        function startApp() {
+            const selectedSeconds = parseInt(document.getElementById('time-input').value);
+            timeLeft = selectedSeconds;
+            updateTimerDisplay();
+            setupScreen.style.display = 'none';
+
+            countdown = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    triggerAutoSaveAndLock(); 
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            if (timeLeft < 60) {
+                timerDisplay.textContent = timeLeft + " 秒";
+            } else {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = minutes + " 分 " + seconds + " 秒";
+            }
+        }
+
+        function triggerAutoSaveAndLock() {
+            console.log("自動保存が発動しました");
+            localStorage.setItem('scratch_jr_plus_locked', 'true');
+            lockScreen.style.display = 'flex';
+        }
+
+        function askParentQuiz() {
+            const num1 = Math.floor(Math.random() * 10) + 1;
+            const num2 = Math.floor(Math.random() * 10) + 1;
+            const correctValue = num1 * num2;
+
+            const parentAnswer = prompt(`おうちのひと用クイズ：\n\n${num1} ✖️ ${num2} は いくつですか？`);
+
+            if (parseInt(parentAnswer) === correctValue) {
+                alert("せいかいです！ロックを かいじょ します。");
+                localStorage.removeItem('scratch_jr_plus_locked');
+                location.reload();
+            } else if (parentAnswer !== null) {
+                alert("ざんねん！こたえが ちがいます。");
+            }
+        }
+    </script>
+</body>
+</html>
